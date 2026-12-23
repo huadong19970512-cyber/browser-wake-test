@@ -1,0 +1,286 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <meta name="robots" content="noindex,nofollow" />
+  <title>应用内浏览器 → 系统浏览器 检测</title>
+  <style>
+    :root {
+      color-scheme: light;
+      --bg: #f4f1ea;
+      --card: #fffdf8;
+      --ink: #1c1917;
+      --muted: #57534e;
+      --line: #e7e0d4;
+      --ok: #166534;
+      --ok-bg: #dcfce7;
+      --warn: #9a3412;
+      --warn-bg: #ffedd5;
+      --info: #1e3a8a;
+      --info-bg: #dbeafe;
+      --btn: #1c1917;
+      --btn-text: #fffdf8;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font: 16px/1.5 -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      background: var(--bg);
+      color: var(--ink);
+    }
+    main {
+      max-width: 42rem;
+      margin: 0 auto;
+      padding: 1.25rem 1rem 3rem;
+    }
+    h1 { font-size: 1.25rem; margin: 0 0 .5rem; }
+    p { margin: .4rem 0; color: var(--muted); }
+    .banner {
+      border-radius: 12px;
+      padding: 1rem 1.1rem;
+      margin: 1rem 0;
+      font-weight: 600;
+    }
+    .ok { background: var(--ok-bg); color: var(--ok); }
+    .warn { background: var(--warn-bg); color: var(--warn); }
+    .info { background: var(--info-bg); color: var(--info); }
+    .card {
+      background: var(--card);
+      border: 1px solid var(--line);
+      border-radius: 12px;
+      padding: 1rem;
+      margin: .85rem 0;
+    }
+    .card h2 {
+      font-size: .95rem;
+      margin: 0 0 .65rem;
+    }
+    .kv {
+      display: grid;
+      grid-template-columns: 7rem 1fr;
+      gap: .35rem .6rem;
+      font-size: .9rem;
+    }
+    .kv dt { color: var(--muted); }
+    .kv dd { margin: 0; word-break: break-all; }
+    .ua {
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: .75rem;
+      background: #f5f5f4;
+      border-radius: 8px;
+      padding: .7rem .8rem;
+      overflow-x: auto;
+      white-space: pre-wrap;
+      word-break: break-all;
+    }
+    button, .btn {
+      display: block;
+      width: 100%;
+      appearance: none;
+      border: 0;
+      border-radius: 10px;
+      padding: .9rem 1rem;
+      margin: .45rem 0;
+      font: inherit;
+      font-weight: 600;
+      text-align: center;
+      text-decoration: none;
+      cursor: pointer;
+      background: var(--btn);
+      color: var(--btn-text);
+    }
+    button.secondary, .btn.secondary {
+      background: #fff;
+      color: var(--ink);
+      border: 1px solid var(--line);
+    }
+    .hint { font-size: .85rem; }
+    ol { padding-left: 1.2rem; color: var(--muted); }
+    #log {
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: .75rem;
+      min-height: 4.5rem;
+      white-space: pre-wrap;
+      word-break: break-all;
+    }
+  </style>
+</head>
+<body>
+  <main>
+    <h1>应用内浏览器跳出检测</h1>
+    <p>验证 Facebook / Instagram 应用内浏览器，能否用 Android <code>intent://</code> 或 iOS Safari scheme 打开系统浏览器。本页只做能力检测，不接投放。</p>
+
+    <div id="banner" class="banner info">正在识别当前环境…</div>
+
+    <section class="card">
+      <h2>当前环境</h2>
+      <dl class="kv" id="meta"></dl>
+      <p class="hint">User-Agent</p>
+      <div class="ua" id="ua"></div>
+    </section>
+
+    <section class="card">
+      <h2>怎么测</h2>
+      <ol>
+        <li>用系统浏览器打开本页，应显示「已在系统浏览器」。</li>
+        <li>把本页链接发到自己的 Facebook Messenger，或贴到动态里，<strong>用 Facebook App 点开</strong>。</li>
+        <li>若显示「在应用内浏览器」，再点下面按钮。跳出成功时，系统浏览器会新开同一页，并显示「已在系统浏览器」。</li>
+        <li>若点完仍停在本页、环境没变，该方法在这台机、这个 App 版本上无效。</li>
+      </ol>
+    </section>
+
+    <section class="card">
+      <h2>尝试唤醒</h2>
+      <p class="hint" id="reco">将按系统推荐一种方法。每种方法都是一次点击，便于对照。</p>
+      <a class="btn" id="primary" href="#">推荐方法：打开系统浏览器</a>
+      <button type="button" class="secondary" id="btn-intent">Android：intent://（系统默认浏览器）</button>
+      <button type="button" class="secondary" id="btn-chrome">Android：intent://（指定 Chrome）</button>
+      <button type="button" class="secondary" id="btn-xsafari">iOS：x-safari-https://</button>
+      <button type="button" class="secondary" id="btn-gchrome">iOS：googlechromes://</button>
+      <button type="button" class="secondary" id="btn-ig">Instagram：instagram://extbrowser</button>
+      <button type="button" class="secondary" id="copy">复制本页链接</button>
+    </section>
+
+    <section class="card">
+      <h2>本次触发记录</h2>
+      <div id="log">还没有触发。点按钮后会记在这里，方便截图对照。</div>
+    </section>
+  </main>
+  <script>
+    (function () {
+      var ua = navigator.userAgent || "";
+      var uaLow = ua.toLowerCase();
+      var params = new URLSearchParams(location.search);
+      var landed = params.get("landed") === "1";
+
+      function isIOS() {
+        return /iphone|ipad|ipod/.test(uaLow) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
+      }
+      function isAndroid() {
+        return /android/.test(uaLow);
+      }
+      function apps() {
+        return {
+          facebook: /FBAN|FBAV|FB_IAB|FB4A|FBIOS|FBSS|FB_FW/.test(ua),
+          messenger: /MessengerLiteForiOS|MESSENGER|FB4A.*Messenger/i.test(ua) || /\[FBAN\/Messenger/i.test(ua),
+          instagram: /Instagram/i.test(ua),
+          tiktok: /BytedanceWebview|musical_ly|TikTok/i.test(ua),
+          line: /\bLine\//i.test(ua)
+        };
+      }
+      var detected = apps();
+      var inApp = detected.facebook || detected.messenger || detected.instagram || detected.tiktok || detected.line;
+      var platform = isIOS() ? "iOS" : isAndroid() ? "Android" : "其他";
+      var appName = detected.instagram ? "Instagram" : detected.messenger ? "Messenger" : detected.facebook ? "Facebook" : detected.tiktok ? "TikTok" : detected.line ? "LINE" : "未识别到常见应用内浏览器";
+
+      function targetUrl() {
+        var u = new URL(location.href);
+        u.searchParams.set("landed", "1");
+        u.hash = "";
+        return u.toString();
+      }
+
+      function androidIntent(url, chromeOnly) {
+        var u = new URL(url);
+        var path = u.host + u.pathname + u.search;
+        var parts = ["scheme=https"];
+        if (chromeOnly) parts.push("package=com.android.chrome");
+        parts.push("S.browser_fallback_url=" + encodeURIComponent(url));
+        parts.push("end");
+        return "intent://" + path + "#Intent;" + parts.join(";");
+      }
+
+      function iosXSafari(url) {
+        return url.replace(/^https:\/\//i, "x-safari-https://").replace(/^http:\/\//i, "x-safari-http://");
+      }
+
+      function iosChrome(url) {
+        return url.replace(/^https:\/\//i, "googlechromes://").replace(/^http:\/\//i, "googlechrome://");
+      }
+
+      function igExt(url) {
+        return "instagram://extbrowser/?url=" + encodeURIComponent(url);
+      }
+
+      var methods = {
+        "android-intent": function () { return androidIntent(targetUrl(), false); },
+        "android-chrome": function () { return androidIntent(targetUrl(), true); },
+        "ios-xsafari": function () { return iosXSafari(targetUrl()); },
+        "ios-chrome": function () { return iosChrome(targetUrl()); },
+        "ig-ext": function () { return igExt(targetUrl()); }
+      };
+
+      var recommended = isAndroid() ? "android-intent" : detected.instagram ? "ig-ext" : "ios-xsafari";
+      var recoLabel = {
+        "android-intent": "Android intent:// → 默认浏览器",
+        "android-chrome": "Android intent:// → Chrome",
+        "ios-xsafari": "iOS x-safari-https:// → Safari",
+        "ios-chrome": "iOS googlechromes:// → Chrome",
+        "ig-ext": "Instagram instagram://extbrowser → Safari"
+      };
+
+      var banner = document.getElementById("banner");
+      if (!inApp && (landed || /safari|crios|fxios|edgios|chrome|firefox|edg/i.test(ua))) {
+        banner.className = "banner ok";
+        banner.textContent = landed
+          ? "当前已在系统浏览器。若你是从 Facebook / Instagram 里点按钮过来的，这次跳出成功。"
+          : "当前已在系统浏览器（不是应用内 WebView）。要测跳出，请用 Facebook App 打开本链接。";
+      } else if (inApp) {
+        banner.className = "banner warn";
+        banner.textContent = "当前在 " + appName + " 应用内浏览器。点下面按钮尝试打开系统浏览器。";
+      } else {
+        banner.className = "banner info";
+        banner.textContent = "未识别为常见应用内浏览器。仍可点按钮试 scheme，对照是否跳出。";
+      }
+
+      document.getElementById("meta").innerHTML =
+        "<dt>系统</dt><dd>" + platform + "</dd>" +
+        "<dt>应用内浏览器</dt><dd>" + (inApp ? "是 · " + appName : "否") + "</dd>" +
+        "<dt>推荐方法</dt><dd>" + recoLabel[recommended] + "</dd>" +
+        "<dt>本页地址</dt><dd>" + location.href + "</dd>";
+      document.getElementById("ua").textContent = ua;
+      document.getElementById("reco").textContent = "推荐：" + recoLabel[recommended] + "。每种方法点一次即可，不要连点。";
+
+      var primary = document.getElementById("primary");
+      primary.textContent = "推荐方法：" + recoLabel[recommended];
+      primary.href = methods[recommended]();
+
+      var logEl = document.getElementById("log");
+      function log(msg) {
+        var line = new Date().toISOString() + "  " + msg;
+        logEl.textContent = (logEl.getAttribute("data-has") ? logEl.textContent + "\n" : "") + line;
+        logEl.setAttribute("data-has", "1");
+      }
+
+      function fire(name, event) {
+        var href = methods[name]();
+        log(name + " → " + href);
+        try { sessionStorage.setItem("wake-last", name + " " + Date.now()); } catch (e) {}
+        if (event && event.currentTarget && event.currentTarget.tagName === "A") {
+          event.currentTarget.href = href;
+          return;
+        }
+        location.href = href;
+      }
+
+      primary.addEventListener("click", function (e) { fire(recommended, e); });
+      document.getElementById("btn-intent").onclick = function () { fire("android-intent"); };
+      document.getElementById("btn-chrome").onclick = function () { fire("android-chrome"); };
+      document.getElementById("btn-xsafari").onclick = function () { fire("ios-xsafari"); };
+      document.getElementById("btn-gchrome").onclick = function () { fire("ios-chrome"); };
+      document.getElementById("btn-ig").onclick = function () { fire("ig-ext"); };
+      document.getElementById("copy").onclick = function () {
+        var url = location.origin + location.pathname;
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          navigator.clipboard.writeText(url).then(function () { log("已复制 " + url); }).catch(function () { prompt("复制链接", url); });
+        } else {
+          prompt("复制链接", url);
+        }
+      };
+
+      log("loaded platform=" + platform + " inApp=" + inApp + " app=" + appName);
+    })();
+  </script>
+</body>
+</html>
