@@ -128,6 +128,7 @@
         <li>把本页链接发到自己的 Facebook Messenger，或贴到动态里，<strong>用 Facebook App 点开</strong>。</li>
         <li>进入后约 0.3 秒会自动尝试推荐方法。成功则系统浏览器新开同一页并显示「已在系统浏览器」。</li>
         <li>若仍停在 App 内，自动跳失败；再点下面按钮对照。同一会话只自动试一次，要再自动可加 <code>?auto=1</code>。</li>
+        <li>另测「新开标签页」：点 <code>target=_blank</code> 或 <code>window.open</code>。若只是 App 里多一层页面，仍算失败；只有系统浏览器出现新页才算成功。</li>
       </ol>
     </section>
 
@@ -135,6 +136,8 @@
       <h2>尝试唤醒</h2>
       <p class="hint" id="reco">将按系统推荐一种方法。每种方法都是一次点击，便于对照。</p>
       <a class="btn" id="primary" href="#">推荐方法：打开系统浏览器</a>
+      <a class="btn secondary" id="btn-blank" href="#" target="_blank" rel="noopener">新开标签页（target=_blank）</a>
+      <button type="button" class="secondary" id="btn-open">新开标签页（window.open）</button>
       <button type="button" class="secondary" id="btn-intent">Android：intent://（系统默认浏览器）</button>
       <button type="button" class="secondary" id="btn-chrome">Android：intent://（指定 Chrome）</button>
       <button type="button" class="secondary" id="btn-xsafari">iOS：x-safari-https://</button>
@@ -266,6 +269,22 @@
       }
 
       primary.addEventListener("click", function (e) { fire(recommended, e); });
+
+      var blank = document.getElementById("btn-blank");
+      blank.href = targetUrl();
+      blank.addEventListener("click", function () {
+        log("target=_blank → " + blank.href);
+      });
+      document.getElementById("btn-open").onclick = function () {
+        var url = targetUrl();
+        var win = null;
+        try { win = window.open(url, "_blank"); } catch (e) {
+          log("window.open threw " + e);
+          return;
+        }
+        log("window.open → " + url + " result=" + (win ? "opened" : "null/blocked"));
+      };
+
       document.getElementById("btn-intent").onclick = function () { fire("android-intent"); };
       document.getElementById("btn-chrome").onclick = function () { fire("android-chrome"); };
       document.getElementById("btn-xsafari").onclick = function () { fire("ios-xsafari"); };
