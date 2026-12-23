@@ -4,6 +4,7 @@
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
   <meta name="robots" content="noindex,nofollow" />
+  <meta http-equiv="Cache-Control" content="no-cache" />
   <title>应用内浏览器 → 系统浏览器 检测</title>
   <style>
     :root {
@@ -123,10 +124,10 @@
     <section class="card">
       <h2>怎么测</h2>
       <ol>
-        <li>用系统浏览器打开本页，应显示「已在系统浏览器」。</li>
+        <li>用系统浏览器打开本页，应显示「已在系统浏览器」，且<strong>不会</strong>自动跳。</li>
         <li>把本页链接发到自己的 Facebook Messenger，或贴到动态里，<strong>用 Facebook App 点开</strong>。</li>
-        <li>若显示「在应用内浏览器」，再点下面按钮。跳出成功时，系统浏览器会新开同一页，并显示「已在系统浏览器」。</li>
-        <li>若点完仍停在本页、环境没变，该方法在这台机、这个 App 版本上无效。</li>
+        <li>进入后约 0.3 秒会自动尝试推荐方法。成功则系统浏览器新开同一页并显示「已在系统浏览器」。</li>
+        <li>若仍停在 App 内，自动跳失败；再点下面按钮对照。同一会话只自动试一次，要再自动可加 <code>?auto=1</code>。</li>
       </ol>
     </section>
 
