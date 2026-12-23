@@ -228,7 +228,7 @@
           : "当前已在系统浏览器（不是应用内 WebView）。要测跳出，请用 Facebook App 打开本链接。";
       } else if (inApp) {
         banner.className = "banner warn";
-        banner.textContent = "当前在 " + appName + " 应用内浏览器。点下面按钮尝试打开系统浏览器。";
+        banner.textContent = "当前在 " + appName + " 应用内浏览器。进入后会自动尝试打开系统浏览器；失败再点下面按钮。";
       } else {
         banner.className = "banner info";
         banner.textContent = "未识别为常见应用内浏览器。仍可点按钮试 scheme，对照是否跳出。";
@@ -240,7 +240,7 @@
         "<dt>推荐方法</dt><dd>" + recoLabel[recommended] + "</dd>" +
         "<dt>本页地址</dt><dd>" + location.href + "</dd>";
       document.getElementById("ua").textContent = ua;
-      document.getElementById("reco").textContent = "推荐：" + recoLabel[recommended] + "。每种方法点一次即可，不要连点。";
+      document.getElementById("reco").textContent = "推荐：" + recoLabel[recommended] + "。应用内打开会自动试一次（本会话只一次）。失败再点按钮。";
 
       var primary = document.getElementById("primary");
       primary.textContent = "推荐方法：" + recoLabel[recommended];
@@ -280,6 +280,33 @@
       };
 
       log("loaded platform=" + platform + " inApp=" + inApp + " app=" + appName);
+
+      var forceAuto = params.get("auto") === "1";
+      var skipAuto = params.get("auto") === "0" || landed;
+      var alreadyAuto = false;
+      try { alreadyAuto = sessionStorage.getItem("wake-auto") === "1"; } catch (e) {}
+
+      function autoFire() {
+        var href = methods[recommended]();
+        log("auto " + recommended + " → " + href);
+        try { sessionStorage.setItem("wake-auto", "1"); } catch (e) {}
+        try {
+          var iframe = document.createElement("iframe");
+          iframe.setAttribute("style", "display:none;width:0;height:0;border:0");
+          iframe.src = href;
+          document.body.appendChild(iframe);
+        } catch (e) {}
+        primary.href = href;
+        try { primary.click(); } catch (e) {}
+        location.href = href;
+      }
+
+      if (!skipAuto && (inApp || forceAuto) && !alreadyAuto) {
+        banner.textContent = (inApp ? "当前在 " + appName + " 应用内浏览器。" : "") + "正在自动尝试打开系统浏览器…";
+        setTimeout(autoFire, 280);
+      } else if (alreadyAuto && inApp) {
+        log("skip auto (already attempted this session)");
+      }
     })();
   </script>
 </body>
